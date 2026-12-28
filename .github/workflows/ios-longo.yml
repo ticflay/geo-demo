@@ -1,0 +1,83 @@
+name: Teste longo iOS
+run-name: Teste longo iOS ${{ inputs.ios }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: Versao do iOS, 18 ou 26
+        required: true
+      until:
+        description: Horario limite, em segundos desde 1970
+        required: true
+      long_seconds:
+        description: Maximo de segundos na etapa principal de cada rodada
+        default: '16800'
+      short_seconds:
+        description: Segundos na etapa secundaria de cada rodada
+        default: '600'
+      sample_seconds:
+        description: Intervalo entre as verificacoes do app
+        default: '600'
+
+permissions:
+  contents: read
+
+jobs:
+  rodada-1:
+    uses: ./.github/workflows/ios-rodada.yml
+    with:
+      rodada: '1'
+      ios: ${{ inputs.ios }}
+      background_seconds: ${{ inputs.short_seconds }}
+      closed_seconds: ${{ inputs.long_seconds }}
+      sample_seconds: ${{ inputs.sample_seconds }}
+      until: ${{ inputs.until }}
+
+  rodada-2:
+    needs: rodada-1
+    if: always()
+    uses: ./.github/workflows/ios-rodada.yml
+    with:
+      rodada: '2'
+      ios: ${{ inputs.ios }}
+      background_seconds: ${{ inputs.long_seconds }}
+      closed_seconds: ${{ inputs.short_seconds }}
+      sample_seconds: ${{ inputs.sample_seconds }}
+      until: ${{ inputs.until }}
+
+  rodada-3:
+    needs: rodada-2
+    if: always()
+    uses: ./.github/workflows/ios-rodada.yml
+    with:
+      rodada: '3'
+      ios: ${{ inputs.ios }}
+      background_seconds: ${{ inputs.short_seconds }}
+      closed_seconds: ${{ inputs.long_seconds }}
+      sample_seconds: ${{ inputs.sample_seconds }}
+      until: ${{ inputs.until }}
+
+  rodada-4:
+    needs: rodada-3
+    if: always()
+    uses: ./.github/workflows/ios-rodada.yml
+    with:
+      rodada: '4'
+      ios: ${{ inputs.ios }}
+      background_seconds: ${{ inputs.short_seconds }}
+      closed_seconds: ${{ inputs.long_seconds }}
+      sample_seconds: ${{ inputs.sample_seconds }}
+      until: ${{ inputs.until }}
+
+  rodada-5:
+    needs: rodada-4
+    if: always()
+    uses: ./.github/workflows/ios-rodada.yml
+    with:
+      rodada: '5'
+      ios: ${{ inputs.ios }}
+      background_seconds: ${{ inputs.short_seconds }}
+      closed_seconds: ${{ inputs.long_seconds }}
+      sample_seconds: ${{ inputs.sample_seconds }}
+      until: ${{ inputs.until }}

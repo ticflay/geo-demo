@@ -30,3 +30,12 @@ Em **Actions**, rode **Teste Android**. O fluxo compila o app e testa em três v
 Em **Actions**, rode **Teste iOS**. O fluxo compila o app, abre um simulador de iPhone com uma rota simulada e guarda o vídeo, as capturas de tela e os dados em `resultado-ios`.
 
 O simulador comprova o app minimizado. O app fechado pelo usuário precisa de um iPhone de verdade.
+
+## Testes longos
+
+**Teste longo Android** e **Teste longo iOS** repetem o teste em rodadas de até 5 horas, uma depois da outra, até o horário limite informado. No Android, da segunda rodada em diante a tela fica apagada e o aparelho fora do carregador. O resultado de cada rodada sai em `longo-<versão>-rodada-<número>`.
+
+```sh
+gh workflow run android-longo.yml -f api_level=35 -f until=$(date -d 'tomorrow 09:00' +%s)
+gh workflow run ios-longo.yml -f ios=26 -f until=$(date -d 'tomorrow 09:00' +%s)
+```

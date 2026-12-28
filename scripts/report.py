@@ -2,7 +2,7 @@ import json
 import pathlib
 import sqlite3
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 out = pathlib.Path(sys.argv[1])
 steps = [line.split(" ", 1) for line in (out / "etapas.txt").read_text().splitlines()]
@@ -22,6 +22,10 @@ def to_epoch(timestamp):
     if isinstance(timestamp, (int, float)):
         return timestamp / 1000 if timestamp > 1e11 else timestamp
     return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).timestamp()
+
+
+def format_time(epoch):
+    return datetime.fromtimestamp(epoch, timezone(timedelta(hours=-3))).strftime("%H:%M:%S")
 
 
 times = set()
@@ -47,3 +51,19 @@ for index, (start, name) in enumerate(steps[:-1]):
     marks = [start, *inside, end]
     gap = max(b - a for a, b in zip(marks, marks[1:]))
     print(f"{name:26} {end - start:4d} s | {len(inside):4d} posicoes | maior intervalo {gap:.0f} s")
+    if end - start < 3600:
+        continue
+    for hour_start in range(start, end, 3600):
+        hour_end = min(hour_start + 3600, end)
+        count = sum(hour_start <= t < hour_end for t in inside)
+        print(f"    {format_time(hour_start)} ate {format_time(hour_end)} | {count:4d} posicoes")
+    pauses = sorted(((b - a, a) for a, b in zip(marks, marks[1:]) if b - a > 60), reverse=True)
+    print(f"    intervalos acima de 1 min: {len(pauses)}")
+    for seconds, since in pauses[:10]:
+        print(f"      {format_time(since)} | {seconds:.0f} s")
+
+state = out / "estado.txt"
+if state.exists():
+    samples = [line.split() for line in state.read_text().splitlines()]
+    processes = list(dict.fromkeys(sample[1] for sample in samples if len(sample) > 1))
+    print(f"\n{len(samples)} verificacoes do app: {', '.join(processes)}")

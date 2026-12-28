@@ -1,0 +1,72 @@
+name: Rodada Android
+
+on:
+  workflow_call:
+    inputs:
+      rodada:
+        type: string
+        required: true
+      api_level:
+        type: string
+        required: true
+      closed_seconds:
+        type: string
+        required: true
+      sample_seconds:
+        type: string
+        required: true
+      until:
+        type: string
+        required: true
+      is_screen_off:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Conferir se ainda da tempo
+        id: tempo
+        run: echo "sobra=$(( ${{ inputs.until }} - $(date +%s) > 900 ))" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: steps.tempo.outputs.sobra == '1'
+        with:
+          name: geo-demo-apk
+      - name: Liberar aceleracao do emulador
+        if: steps.tempo.outputs.sobra == '1'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.tempo.outputs.sobra == '1'
+        env:
+          CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+          SAMPLE_SECONDS: ${{ inputs.sample_seconds }}
+          UNTIL: ${{ inputs.until }}
+          IS_SCREEN_OFF: ${{ inputs.is_screen_off }}
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android-test.sh app-debug.apk resultado
+      - name: Resumo
+        if: always() && steps.tempo.outputs.sobra == '1'
+        run: |
+          [ -d resultado/databases ] || tar xf resultado/databases.tar -C resultado
+          python3 scripts/report.py resultado | tee resultado/resumo.txt
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.tempo.outputs.sobra == '1'
+        with:
+          name: longo-android-${{ inputs.api_level }}-rodada-${{ inputs.rodada }}
+          path: resultado

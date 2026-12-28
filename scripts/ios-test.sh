@@ -8,6 +8,9 @@ FOREGROUND_SECONDS="${FOREGROUND_SECONDS:-60}"
 BACKGROUND_SECONDS="${BACKGROUND_SECONDS:-300}"
 CLOSED_SECONDS="${CLOSED_SECONDS:-180}"
 IOS_MAJOR="${IOS_MAJOR:-26}"
+ROUTE_STEP_SECONDS="${ROUTE_STEP_SECONDS:-2}"
+SAMPLE_SECONDS="${SAMPLE_SECONDS:-600}"
+UNTIL="${UNTIL:-}"
 
 mkdir -p "$OUT"
 
@@ -35,8 +38,38 @@ simulate_route() {
     xcrun simctl location "$DEVICE" set \
       "$(awk -v i=$step 'BEGIN{printf "%.5f,%.5f", 2.82350+i*0.0005, -60.67580+i*0.0005}')"
     step=$((step + 1))
-    sleep 2
+    sleep "$ROUTE_STEP_SECONDS"
   done
+}
+
+find_app_pid() {
+  xcrun simctl spawn "$DEVICE" launchctl list | grep "$APP_ID" | grep -oE "^[0-9]+" | head -1
+}
+
+sample_state() {
+  local pid
+  pid=$(find_app_pid)
+  echo "$(date -u +%s) processo=${pid:-nenhum}" | tee -a "$OUT/estado.txt"
+}
+
+wait_sampling() {
+  local remaining=$1 pause
+  sample_state
+  while [ "$remaining" -gt 0 ]; do
+    pause=$((remaining < SAMPLE_SECONDS ? remaining : SAMPLE_SECONDS))
+    sleep "$pause"
+    remaining=$((remaining - pause))
+    sample_state
+    copy_data
+  done
+}
+
+cap_to_deadline() {
+  local available
+  [ -z "$UNTIL" ] && { echo "$1"; return; }
+  available=$((UNTIL - $(date -u +%s) - $2))
+  [ "$available" -lt 60 ] && available=60
+  echo $(($1 < available ? $1 : available))
 }
 
 record() {
@@ -79,7 +112,7 @@ xcrun simctl launch "$DEVICE" com.apple.Preferences
 sleep 10
 screenshot 2-minimizado
 stop_recording
-sleep "$BACKGROUND_SECONDS"
+wait_sampling "$(cap_to_deadline "$BACKGROUND_SECONDS" 900)"
 
 record video-2-reaberto-e-encerrado
 mark reaberto
@@ -92,8 +125,8 @@ xcrun simctl terminate "$DEVICE" "$APP_ID"
 sleep 5
 screenshot 4-encerrado
 stop_recording
-sleep "$CLOSED_SECONDS"
-if xcrun simctl spawn "$DEVICE" launchctl list | grep "$APP_ID" | grep -qE "^[0-9]+"; then
+wait_sampling "$(cap_to_deadline "$CLOSED_SECONDS" 180)"
+if [ -n "$(find_app_pid)" ]; then
   mark voltou-sozinho
 else
   mark nao-voltou

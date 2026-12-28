@@ -8,6 +8,9 @@ FOREGROUND_SECONDS="${FOREGROUND_SECONDS:-45}"
 BACKGROUND_SECONDS="${BACKGROUND_SECONDS:-180}"
 CLOSED_SECONDS="${CLOSED_SECONDS:-300}"
 WARMUP_SECONDS="${WARMUP_SECONDS:-150}"
+SAMPLE_SECONDS="${SAMPLE_SECONDS:-600}"
+UNTIL="${UNTIL:-}"
+IS_SCREEN_OFF="${IS_SCREEN_OFF:-false}"
 
 mkdir -p "$OUT"
 
@@ -40,6 +43,55 @@ count_open_screens() {
 show_state() {
   echo "  processo: $(adb shell pidof $APP_ID || echo nenhum)"
   echo "  servicos em primeiro plano: $(adb shell dumpsys activity services $APP_ID | grep -c 'isForeground=true')"
+}
+
+save_databases() {
+  adb exec-out run-as $APP_ID tar c databases > "$OUT/databases.parcial" 2>/dev/null
+  tar tf "$OUT/databases.parcial" > /dev/null 2>&1 && mv "$OUT/databases.parcial" "$OUT/databases.tar"
+  rm -f "$OUT/databases.parcial"
+}
+
+sample_state() {
+  local pid services doze
+  pid=$(adb shell pidof $APP_ID | tr -d '\r')
+  services=$(adb shell dumpsys activity services $APP_ID | grep -c 'isForeground=true')
+  doze=$(adb shell dumpsys deviceidle get deep | tr -d '\r')
+  echo "$(adb shell date +%s | tr -d '\r') processo=${pid:-nenhum} servicos=$services economia=$doze" | tee -a "$OUT/estado.txt"
+}
+
+wait_sampling() {
+  local remaining=$1 pause
+  sample_state
+  while [ "$remaining" -gt 0 ]; do
+    pause=$((remaining < SAMPLE_SECONDS ? remaining : SAMPLE_SECONDS))
+    sleep "$pause"
+    remaining=$((remaining - pause))
+    sample_state
+    save_databases
+  done
+}
+
+cap_to_deadline() {
+  local available
+  [ -z "$UNTIL" ] && { echo "$1"; return; }
+  available=$((UNTIL - $(date +%s) - 180))
+  [ "$available" -lt 60 ] && available=60
+  echo $(($1 < available ? $1 : available))
+}
+
+turn_screen_off() {
+  adb shell svc power stayon false
+  adb shell dumpsys battery unplug
+  adb shell dumpsys battery set level 80
+  adb shell input keyevent KEYCODE_SLEEP
+}
+
+turn_screen_on() {
+  adb shell dumpsys battery reset
+  adb shell svc power stayon true
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  sleep 3
 }
 
 find_center() {
@@ -122,6 +174,9 @@ ROUTE_PID=$!
 trap 'kill $ROUTE_PID 2>/dev/null' EXIT
 
 adb logcat -c
+adb logcat -v time ActivityManager:I ReactNativeJS:I Watchdog:W lowmemorykiller:I '*:F' > "$OUT/eventos.txt" &
+EVENTS_PID=$!
+trap 'kill $ROUTE_PID $EVENTS_PID 2>/dev/null' EXIT
 record video-1-aberto-e-minimizado
 adb shell am start -W -n $APP_ID/.MainActivity
 BUTTON=""
@@ -172,7 +227,9 @@ mark fechado
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 stop_recording
-sleep "$CLOSED_SECONDS"
+[ "$IS_SCREEN_OFF" = "true" ] && turn_screen_off
+wait_sampling "$(cap_to_deadline "$CLOSED_SECONDS")"
+[ "$IS_SCREEN_OFF" = "true" ] && turn_screen_on
 show_state
 
 record video-3-fechado-e-reaberto
@@ -193,10 +250,10 @@ mark fim
 stop_recording
 
 adb logcat -d > "$OUT/logcat.txt"
-if grep -q "WATCHDOG KILLING SYSTEM PROCESS" "$OUT/logcat.txt"; then
+save_databases
+tar xf "$OUT/databases.tar" -C "$OUT" && ls -la "$OUT/databases"
+grep -oE "\[geo-demo\] .*" "$OUT/logcat.txt" | tail -2
+if grep -q "WATCHDOG KILLING SYSTEM PROCESS" "$OUT/logcat.txt" "$OUT/eventos.txt"; then
   echo "O sistema do emulador reiniciou durante o teste, rodada invalida"
   exit 1
 fi
-grep -oE "\[geo-demo\] .*" "$OUT/logcat.txt" | tail -2
-adb exec-out run-as $APP_ID tar c databases > "$OUT/databases.tar"
-tar xf "$OUT/databases.tar" -C "$OUT" && ls -la "$OUT/databases"

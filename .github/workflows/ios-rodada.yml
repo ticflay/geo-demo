@@ -1,0 +1,78 @@
+name: Rodada iOS
+
+on:
+  workflow_call:
+    inputs:
+      rodada:
+        type: string
+        required: true
+      ios:
+        type: string
+        required: true
+      background_seconds:
+        type: string
+        required: true
+      closed_seconds:
+        type: string
+        required: true
+      sample_seconds:
+        type: string
+        required: true
+      until:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ inputs.ios == '18' && 'macos-15' || 'macos-26' }}
+    timeout-minutes: 355
+    steps:
+      - name: Conferir se ainda da tempo
+        id: tempo
+        run: echo "sobra=$(( ${{ inputs.until }} - $(date +%s) > 1800 ))" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: steps.tempo.outputs.sobra == '1'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.tempo.outputs.sobra == '1'
+      - name: Instalar pods
+        if: steps.tempo.outputs.sobra == '1'
+        working-directory: ios
+        run: pod install
+      - name: Compilar para o simulador
+        if: steps.tempo.outputs.sobra == '1'
+        run: |
+          set -o pipefail
+          FORCE_BUNDLING=1 xcodebuild \
+            -workspace ios/GeoDemo.xcworkspace \
+            -scheme GeoDemo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES \
+            > xcodebuild.log || (tail -80 xcodebuild.log; exit 1)
+      - name: Testar minimizado e encerrado
+        if: steps.tempo.outputs.sobra == '1'
+        env:
+          IOS_MAJOR: ${{ inputs.ios }}
+          BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
+          CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+          SAMPLE_SECONDS: ${{ inputs.sample_seconds }}
+          ROUTE_STEP_SECONDS: 10
+          UNTIL: ${{ inputs.until }}
+        run: bash scripts/ios-test.sh build/ios/Build/Products/Debug-iphonesimulator/GeoDemo.app resultado
+      - name: Resumo
+        if: always() && steps.tempo.outputs.sobra == '1'
+        run: python3 scripts/report.py resultado | tee resultado/resumo.txt
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.tempo.outputs.sobra == '1'
+        with:
+          name: longo-ios-${{ inputs.ios }}-rodada-${{ inputs.rodada }}
+          path: resultado
