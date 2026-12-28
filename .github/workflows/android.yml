@@ -9,6 +9,9 @@ on:
       closed_seconds:
         description: Segundos com o app fechado
         default: '300'
+      api_levels:
+        description: Versoes da API do Android
+        default: '[33, 34, 35]'
 
 permissions:
   contents: read
@@ -43,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [33, 34, 35]
+        api-level: ${{ fromJSON(inputs.api_levels) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

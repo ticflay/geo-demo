@@ -7,6 +7,7 @@ OUT="$2"
 FOREGROUND_SECONDS="${FOREGROUND_SECONDS:-45}"
 BACKGROUND_SECONDS="${BACKGROUND_SECONDS:-180}"
 CLOSED_SECONDS="${CLOSED_SECONDS:-300}"
+WARMUP_SECONDS="${WARMUP_SECONDS:-150}"
 
 mkdir -p "$OUT"
 
@@ -39,6 +40,9 @@ simulate_route() {
     sleep 3
   done
 }
+
+echo "aguardando o emulador estabilizar"
+sleep "$WARMUP_SECONDS"
 
 adb install -r "$APK"
 for permission in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do
@@ -94,6 +98,10 @@ screenshot 4-reaberto
 mark fim
 
 adb logcat -d > "$OUT/logcat.txt"
+if grep -q "WATCHDOG KILLING SYSTEM PROCESS" "$OUT/logcat.txt"; then
+  echo "O sistema do emulador reiniciou durante o teste, rodada invalida"
+  exit 1
+fi
 grep -oE "\[geo-demo\] .*" "$OUT/logcat.txt" | tail -2
 adb exec-out run-as $APP_ID tar c databases > "$OUT/databases.tar"
 tar xf "$OUT/databases.tar" -C "$OUT" && ls -la "$OUT/databases"
