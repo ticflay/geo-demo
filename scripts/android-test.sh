@@ -19,6 +19,20 @@ screenshot() {
   adb exec-out screencap -p > "$OUT/$1.png"
 }
 
+record() {
+  adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 170 "/sdcard/$1.mp4" &
+  RECORD_PID=$!
+  RECORD_NAME=$1
+  sleep 2
+}
+
+stop_recording() {
+  adb shell pkill -INT screenrecord
+  wait "$RECORD_PID"
+  sleep 2
+  adb pull "/sdcard/$RECORD_NAME.mp4" "$OUT/$RECORD_NAME.mp4" > /dev/null
+}
+
 show_state() {
   echo "  processo: $(adb shell pidof $APP_ID || echo nenhum)"
   echo "  servicos em primeiro plano: $(adb shell dumpsys activity services $APP_ID | grep -c 'isForeground=true')"
@@ -55,6 +69,7 @@ ROUTE_PID=$!
 trap 'kill $ROUTE_PID 2>/dev/null' EXIT
 
 adb logcat -c
+record video-1-aberto-e-minimizado
 adb shell am start -W -n $APP_ID/.MainActivity
 BUTTON=""
 for attempt in $(seq 1 20); do
@@ -73,29 +88,50 @@ show_state
 
 mark minimizado
 adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell cmd statusbar expand-notifications
+sleep 3
+screenshot 2-minimizado-com-notificacao
+adb shell cmd statusbar collapse
+sleep 2
+stop_recording
 sleep "$BACKGROUND_SECONDS"
 show_state
 
+record video-2-fechando
 adb shell input keyevent KEYCODE_APP_SWITCH
 sleep 3
-screenshot 2-recentes
+screenshot 3-lista-de-recentes
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 WIDTH=${SIZE%x*}
 HEIGHT=${SIZE#*x}
-adb shell input swipe $((WIDTH / 2)) $((HEIGHT / 2)) $((WIDTH / 2)) 20 200
-sleep 2
-screenshot 3-fechado
+adb shell input swipe $((WIDTH / 2)) $((HEIGHT / 2)) $((WIDTH / 2)) 20 300
+sleep 3
+screenshot 4-recentes-depois-de-fechar
 mark fechado
 echo "  telas do app abertas: $(adb shell dumpsys activity activities | grep -c "Hist.*$APP_ID")"
 adb shell input keyevent KEYCODE_HOME
+sleep 3
+stop_recording
 sleep "$CLOSED_SECONDS"
 show_state
 
+record video-3-fechado-e-reaberto
+adb shell cmd statusbar expand-notifications
+sleep 4
+screenshot 5-fechado-com-notificacao
+adb shell cmd statusbar collapse
+sleep 2
+
 mark reaberto
 adb shell am start -W -n $APP_ID/.MainActivity
-sleep 10
-screenshot 4-reaberto
+sleep 8
+screenshot 6-reaberto-resumo
+adb shell input swipe $((WIDTH / 2)) $((HEIGHT * 3 / 4)) $((WIDTH / 2)) $((HEIGHT / 4)) 600
+sleep 3
+screenshot 7-reaberto-posicoes
 mark fim
+stop_recording
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "WATCHDOG KILLING SYSTEM PROCESS" "$OUT/logcat.txt"; then

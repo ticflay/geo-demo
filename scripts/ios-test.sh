@@ -29,6 +29,17 @@ screenshot() {
   xcrun simctl io "$DEVICE" screenshot "$OUT/$1.png"
 }
 
+record() {
+  xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/$1.mp4" &
+  RECORD_PID=$!
+  sleep 3
+}
+
+stop_recording() {
+  kill -INT "$RECORD_PID"
+  wait "$RECORD_PID"
+}
+
 copy_data() {
   local container
   container=$(xcrun simctl get_app_container "$DEVICE" "$APP_ID" data)
@@ -43,9 +54,6 @@ xcrun simctl install "$DEVICE" "$APP_PATH"
 xcrun simctl privacy "$DEVICE" grant location-always "$APP_ID"
 xcrun simctl privacy "$DEVICE" grant motion "$APP_ID"
 
-xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/teste.mp4" &
-VIDEO_PID=$!
-
 xcrun simctl location "$DEVICE" start --speed=20 --interval=1 - <<'ROUTE' || { echo "A rota simulada nao iniciou"; exit 1; }
 -23.55052,-46.63331
 -23.52000,-46.60000
@@ -54,6 +62,7 @@ xcrun simctl location "$DEVICE" start --speed=20 --interval=1 - <<'ROUTE' || { e
 -23.38000,-46.42000
 ROUTE
 
+record video-1-aberto-e-minimizado
 mark aberto
 xcrun simctl launch "$DEVICE" "$APP_ID" -autostart 1
 sleep "$FOREGROUND_SECONDS"
@@ -61,9 +70,12 @@ screenshot 1-aberto
 
 mark minimizado
 xcrun simctl launch "$DEVICE" com.apple.Preferences
-sleep "$BACKGROUND_SECONDS"
+sleep 10
 screenshot 2-minimizado
+stop_recording
+sleep "$BACKGROUND_SECONDS"
 
+record video-2-reaberto-e-encerrado
 mark reaberto
 xcrun simctl launch "$DEVICE" "$APP_ID"
 sleep 15
@@ -71,20 +83,23 @@ screenshot 3-depois-de-minimizado
 
 mark encerrado
 xcrun simctl terminate "$DEVICE" "$APP_ID"
+sleep 5
+screenshot 4-encerrado
+stop_recording
 sleep "$CLOSED_SECONDS"
-if xcrun simctl spawn "$DEVICE" launchctl list | grep -q "$APP_ID"; then
+if xcrun simctl spawn "$DEVICE" launchctl list | grep "$APP_ID" | grep -qE "^[0-9]+"; then
   mark voltou-sozinho
 else
   mark nao-voltou
 fi
 
+record video-3-depois-de-encerrado
 mark reaberto-depois-de-encerrado
 xcrun simctl launch "$DEVICE" "$APP_ID"
 sleep 15
-screenshot 4-depois-de-encerrado
+screenshot 5-depois-de-encerrado
 mark fim
+stop_recording
 
 copy_data
-kill -INT "$VIDEO_PID"
-wait "$VIDEO_PID"
 xcrun simctl shutdown "$DEVICE"
