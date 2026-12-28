@@ -1,0 +1,37 @@
+name: Controle iOS
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - working-directory: ios
+        run: pod install
+      - name: Compilar para o simulador
+        run: |
+          FORCE_BUNDLING=1 xcodebuild \
+            -workspace ios/GeoDemo.xcworkspace \
+            -scheme GeoDemo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES \
+            > xcodebuild.log || (tail -80 xcodebuild.log; exit 1)
+      - run: bash scripts/controle/testar.sh build/ios/Build/Products/Debug-iphonesimulator/GeoDemo.app controle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controle-ios
+          path: controle

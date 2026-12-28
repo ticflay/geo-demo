@@ -81,3 +81,19 @@ jobs:
       closed_seconds: ${{ inputs.long_seconds }}
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
+
+  continuar:
+    needs: rodada-5
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Recomecar se ainda da tempo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IOS: ${{ inputs.ios }}
+          UNTIL: ${{ inputs.until }}
+        run: |
+          [ $((UNTIL - $(date +%s))) -gt 3600 ] || exit 0
+          gh workflow run ios-longo.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f ios="$IOS" -f until="$UNTIL"
