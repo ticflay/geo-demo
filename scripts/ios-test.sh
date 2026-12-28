@@ -45,7 +45,7 @@ copy_data() {
   container=$(xcrun simctl get_app_container "$DEVICE" "$APP_ID" data)
   rm -rf "$OUT/dados"
   mkdir -p "$OUT/dados"
-  cp -R "$container/Library/Application Support" "$container/Documents" "$OUT/dados/" 2>/dev/null
+  cp -R "$container/Library/Application Support" "$container/Documents" "$container/Library/Preferences" "$OUT/dados/" 2>/dev/null
 }
 
 xcrun simctl boot "$DEVICE"

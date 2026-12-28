@@ -55,6 +55,8 @@ simulate_route() {
   done
 }
 
+adb shell settings put global hide_error_dialogs 1
+adb shell svc power stayon true
 echo "aguardando o emulador estabilizar"
 sleep "$WARMUP_SECONDS"
 

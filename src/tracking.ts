@@ -57,7 +57,7 @@ function buildConfig({ isShortInterval, isStopDetectionEnabled }: TrackingSettin
     },
     logger: {
       debug: false,
-      logLevel: BackgroundGeolocation.LogLevel.Info,
+      logLevel: BackgroundGeolocation.LogLevel.Debug,
     },
   };
 }
