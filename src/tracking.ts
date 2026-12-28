@@ -22,16 +22,21 @@ function buildConfig({ isShortInterval, isStopDetectionEnabled }: TrackingSettin
   const interval = isShortInterval ? SHORT_INTERVAL_MS : LONG_INTERVAL_MS;
   const distance = isShortInterval ? SHORT_DISTANCE_METERS : LONG_DISTANCE_METERS;
 
+  const platformGeolocation = isAndroid
+    ? {
+        distanceFilter: 0,
+        locationUpdateInterval: interval,
+        fastestLocationUpdateInterval: interval,
+        allowIdenticalLocations: true,
+      }
+    : { distanceFilter: distance, showsBackgroundLocationIndicator: true };
+
   return {
     geolocation: {
+      ...platformGeolocation,
       desiredAccuracy: BackgroundGeolocation.DesiredAccuracy.High,
-      distanceFilter: isAndroid ? 0 : distance,
       disableElasticity: true,
-      locationUpdateInterval: interval,
-      fastestLocationUpdateInterval: interval,
-      allowIdenticalLocations: true,
       locationAuthorizationRequest: isAndroid ? 'WhenInUse' : 'Always',
-      showsBackgroundLocationIndicator: true,
     },
     activity: {
       disableStopDetection: !isStopDetectionEnabled,
@@ -39,10 +44,12 @@ function buildConfig({ isShortInterval, isStopDetectionEnabled }: TrackingSettin
     app: {
       stopOnTerminate: false,
       startOnBoot: false,
-      notification: {
-        title: 'Rastreio ativo',
-        text: 'A localização está sendo registrada neste aparelho',
-      },
+      ...(isAndroid && {
+        notification: {
+          title: 'Rastreio ativo',
+          text: 'A localização está sendo registrada neste aparelho',
+        },
+      }),
     },
     persistence: {
       maxDaysToPersist: 3,
