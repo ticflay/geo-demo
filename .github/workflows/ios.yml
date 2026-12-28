@@ -50,6 +50,10 @@ jobs:
           CLOSED_SECONDS: ${{ inputs.closed_seconds }}
         run: bash scripts/ios-test.sh build/ios/Build/Products/Debug-iphonesimulator/GeoDemo.app resultado
 
+      - name: Resumo
+        if: always()
+        run: python3 scripts/report.py resultado
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

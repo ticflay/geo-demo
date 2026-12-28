@@ -1,0 +1,77 @@
+name: Teste Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      background_seconds:
+        description: Segundos com o app minimizado
+        default: '180'
+      closed_seconds:
+        description: Segundos com o app fechado
+        default: '300'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: npm ci
+      - working-directory: android
+        run: bash ./gradlew assembleDebug -PreactNativeArchitectures=x86_64,arm64-v8a --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-demo-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [33, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo-demo-apk
+      - name: Liberar aceleracao do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
+          CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android-test.sh app-debug.apk resultado
+      - name: Resumo
+        if: always()
+        run: python3 scripts/report.py resultado
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-android-${{ matrix.api-level }}
+          path: resultado

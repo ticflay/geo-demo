@@ -21,6 +21,10 @@ O app de debug já leva o JavaScript junto, então funciona sem o computador dep
 3. Feche o app deslizando na lista de recentes e ande por mais alguns minutos.
 4. Abra o app e confira a lista.
 
+## Android na nuvem
+
+Em **Actions**, rode **Teste Android**. O fluxo compila o app e testa em três versões do Android ao mesmo tempo. O APK para instalar no celular sai em `geo-demo-apk`.
+
 ## iOS sem Mac
 
 Em **Actions**, rode **Teste iOS**. O fluxo compila o app, abre um simulador de iPhone com uma rota simulada e guarda o vídeo, as capturas de tela e os dados em `resultado-ios`.
