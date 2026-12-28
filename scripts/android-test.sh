@@ -33,6 +33,10 @@ stop_recording() {
   adb pull "/sdcard/$RECORD_NAME.mp4" "$OUT/$RECORD_NAME.mp4" > /dev/null
 }
 
+count_open_screens() {
+  adb shell dumpsys activity activities | grep -c "Hist.*$APP_ID"
+}
+
 show_state() {
   echo "  processo: $(adb shell pidof $APP_ID || echo nenhum)"
   echo "  servicos em primeiro plano: $(adb shell dumpsys activity services $APP_ID | grep -c 'isForeground=true')"
@@ -107,11 +111,19 @@ screenshot 3-lista-de-recentes
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 WIDTH=${SIZE%x*}
 HEIGHT=${SIZE#*x}
-adb shell input swipe $((WIDTH / 2)) $((HEIGHT / 2)) $((WIDTH / 2)) 20 300
-sleep 3
+for attempt in 1 2 3 4 5; do
+  adb shell input swipe $((WIDTH / 2)) $((HEIGHT / 2)) $((WIDTH / 2)) 20 200
+  sleep 3
+  [ "$(count_open_screens)" = "0" ] && break
+done
 screenshot 4-recentes-depois-de-fechar
+echo "  telas do app abertas: $(count_open_screens)"
+if [ "$(count_open_screens)" != "0" ]; then
+  echo "O app nao foi fechado, rodada invalida"
+  adb logcat -d > "$OUT/logcat.txt"
+  exit 1
+fi
 mark fechado
-echo "  telas do app abertas: $(adb shell dumpsys activity activities | grep -c "Hist.*$APP_ID")"
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 stop_recording
