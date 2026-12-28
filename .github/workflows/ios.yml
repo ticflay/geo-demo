@@ -1,0 +1,59 @@
+name: Teste iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      background_seconds:
+        description: Segundos com o app minimizado
+        default: '300'
+      closed_seconds:
+        description: Segundos com o app encerrado
+        default: '180'
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Instalar pods
+        working-directory: ios
+        run: pod install
+
+      - name: Compilar para o simulador
+        run: |
+          set -o pipefail
+          FORCE_BUNDLING=1 xcodebuild \
+            -workspace ios/GeoDemo.xcworkspace \
+            -scheme GeoDemo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log | grep -E "error:|warning: unable|BUILD|\*\*" || (tail -80 xcodebuild.log; exit 1)
+
+      - name: Testar minimizado e encerrado
+        env:
+          BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
+          CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+        run: bash scripts/ios-test.sh build/ios/Build/Products/Debug-iphonesimulator/GeoDemo.app resultado
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-ios
+          path: |
+            resultado
+            xcodebuild.log

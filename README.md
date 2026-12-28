@@ -1,0 +1,28 @@
+# geo-demo
+
+App de teste para conferir se a captura de localização continua com o app aberto, minimizado e fechado, no Android e no iOS.
+
+- React Native 0.87.1
+- [react-native-background-geolocation](https://github.com/transistorsoft/react-native-background-geolocation) 5.10.0, em debug, sem licença
+
+As posições ficam salvas só no aparelho. A tela mostra em que estado o app estava em cada posição e o maior intervalo sem captura.
+
+## Android
+
+```sh
+npm ci
+npm run android
+```
+
+O app de debug já leva o JavaScript junto, então funciona sem o computador depois de instalado.
+
+1. Toque em **Iniciar rastreio** e permita a localização.
+2. Minimize o app e ande por alguns minutos.
+3. Feche o app deslizando na lista de recentes e ande por mais alguns minutos.
+4. Abra o app e confira a lista.
+
+## iOS sem Mac
+
+Em **Actions**, rode **Teste iOS**. O fluxo compila o app, abre um simulador de iPhone com uma rota simulada e guarda o vídeo, as capturas de tela e os dados em `resultado-ios`.
+
+O simulador comprova o app minimizado. O app fechado pelo usuário precisa de um iPhone de verdade.
