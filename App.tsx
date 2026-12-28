@@ -20,7 +20,6 @@ const STATUS_COLOR: Record<AppStatus, string> = {
 };
 
 const EVENT_LABEL: Record<AppEventType, string> = {
-  started: 'App iniciado',
   opened: 'App aberto',
   foreground: 'Voltou para a tela',
   background: 'App minimizado',

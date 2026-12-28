@@ -1,6 +1,6 @@
 import { storage } from './storage';
 
-export type AppEventType = 'started' | 'relaunched' | 'opened' | 'closed' | 'foreground' | 'background';
+export type AppEventType = 'relaunched' | 'opened' | 'closed' | 'foreground' | 'background';
 
 export interface AppEvent {
   type: AppEventType;

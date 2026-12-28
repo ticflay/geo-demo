@@ -74,7 +74,7 @@ function toPosition(location: Location): Position {
 
 export async function prepareTracking(settings: TrackingSettings) {
   const state = await BackgroundGeolocation.ready(buildConfig(settings));
-  return { isTracking: state.enabled, isRelaunched: state.didLaunchInBackground };
+  return state.enabled;
 }
 
 export async function startTracking(settings: TrackingSettings) {

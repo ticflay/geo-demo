@@ -111,8 +111,8 @@ screenshot 3-lista-de-recentes
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 WIDTH=${SIZE%x*}
 HEIGHT=${SIZE#*x}
-for attempt in 1 2 3 4 5; do
-  adb shell input swipe $((WIDTH / 2)) $((HEIGHT / 2)) $((WIDTH / 2)) 20 200
+for duration in 200 100 400 800 1200 60; do
+  adb shell input swipe $((WIDTH / 2)) $((HEIGHT * 6 / 10)) $((WIDTH / 2)) 0 $duration
   sleep 3
   [ "$(count_open_screens)" = "0" ] && break
 done

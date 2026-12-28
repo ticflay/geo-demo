@@ -20,7 +20,6 @@ export type TimelineItem =
   | { kind: 'event'; key: string; time: number; event: AppEvent };
 
 const STATUS_BY_EVENT: Record<AppEventType, AppStatus> = {
-  started: 'open',
   opened: 'open',
   foreground: 'open',
   background: 'background',

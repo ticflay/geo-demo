@@ -29,6 +29,16 @@ screenshot() {
   xcrun simctl io "$DEVICE" screenshot "$OUT/$1.png"
 }
 
+simulate_route() {
+  local step=0
+  while true; do
+    xcrun simctl location "$DEVICE" set \
+      "$(awk -v i=$step 'BEGIN{printf "%.5f,%.5f", 2.82350+i*0.0005, -60.67580+i*0.0005}')"
+    step=$((step + 1))
+    sleep 2
+  done
+}
+
 record() {
   xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/$1.mp4" &
   RECORD_PID=$!
@@ -54,13 +64,9 @@ xcrun simctl install "$DEVICE" "$APP_PATH"
 xcrun simctl privacy "$DEVICE" grant location-always "$APP_ID"
 xcrun simctl privacy "$DEVICE" grant motion "$APP_ID"
 
-xcrun simctl location "$DEVICE" start --speed=20 --interval=1 - <<'ROUTE' || { echo "A rota simulada nao iniciou"; exit 1; }
--23.55052,-46.63331
--23.52000,-46.60000
--23.48000,-46.55000
--23.44000,-46.50000
--23.38000,-46.42000
-ROUTE
+simulate_route &
+ROUTE_PID=$!
+trap 'kill $ROUTE_PID 2>/dev/null' EXIT
 
 record video-1-aberto-e-minimizado
 mark aberto

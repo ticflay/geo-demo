@@ -71,8 +71,9 @@ export function useTracking() {
 
     run(async () => {
       const initialSettings = getSettings();
-      const { isTracking: isAlreadyTracking, isRelaunched } = await prepareTracking(initialSettings);
-      saveAppEvent(isRelaunched && AppState.currentState !== 'active' ? 'relaunched' : 'opened');
+      const isRelaunchedInBackground = Platform.OS === 'ios' && AppState.currentState === 'background';
+      saveAppEvent(isRelaunchedInBackground ? 'relaunched' : 'opened');
+      const isAlreadyTracking = await prepareTracking(initialSettings);
       setIsTracking(isAlreadyTracking);
 
       if (isAutoStart && !isAlreadyTracking) {
