@@ -1,4 +1,5 @@
 name: Teste Android
+run-name: Teste Android, permissao ${{ inputs.permissao }}
 
 on:
   workflow_dispatch:
@@ -16,6 +17,14 @@ on:
         description: Fechado com a tela apagada e o Android em economia profunda
         type: boolean
         default: false
+      permissao:
+        description: Permissao de localizacao
+        type: choice
+        options: [durante-o-uso, tempo-todo]
+        default: durante-o-uso
+      kill_seconds:
+        description: Segundos de espera depois de derrubar o processo com o app fechado, 0 para nao derrubar
+        default: '0'
 
 permissions:
   contents: read
@@ -65,7 +74,9 @@ jobs:
         env:
           BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
           CLOSED_SECONDS: ${{ inputs.closed_seconds }}
-          SAMPLE_SECONDS: 120
+          SAMPLE_SECONDS: 60
+          PERMISSION: ${{ inputs.permissao }}
+          KILL_SECONDS: ${{ inputs.kill_seconds }}
           IS_SCREEN_OFF: ${{ inputs.is_deep_sleep }}
           IS_DEEP_SLEEP: ${{ inputs.is_deep_sleep }}
         with:

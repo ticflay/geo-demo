@@ -16,6 +16,14 @@ on:
       sample_seconds:
         description: Intervalo entre as verificacoes do app
         default: '600'
+      permissao:
+        description: Permissao de localizacao
+        type: choice
+        options: [durante-o-uso, tempo-todo]
+        default: durante-o-uso
+      kill_seconds:
+        description: Segundos de espera depois de derrubar o processo, 0 para nao derrubar
+        default: '0'
 
 permissions:
   contents: read
@@ -52,7 +60,9 @@ jobs:
       closed_seconds: ${{ inputs.closed_seconds }}
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
-      is_screen_off: false
+      is_screen_off: true
+      permissao: ${{ inputs.permissao }}
+      kill_seconds: ${{ inputs.kill_seconds }}
 
   rodada-2:
     needs: [build, rodada-1]
@@ -65,6 +75,8 @@ jobs:
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
       is_screen_off: true
+      permissao: ${{ inputs.permissao }}
+      kill_seconds: ${{ inputs.kill_seconds }}
 
   rodada-3:
     needs: [build, rodada-2]
@@ -77,6 +89,8 @@ jobs:
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
       is_screen_off: true
+      permissao: ${{ inputs.permissao }}
+      kill_seconds: ${{ inputs.kill_seconds }}
 
   rodada-4:
     needs: [build, rodada-3]
@@ -89,6 +103,8 @@ jobs:
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
       is_screen_off: true
+      permissao: ${{ inputs.permissao }}
+      kill_seconds: ${{ inputs.kill_seconds }}
 
   rodada-5:
     needs: [build, rodada-4]
@@ -101,3 +117,5 @@ jobs:
       sample_seconds: ${{ inputs.sample_seconds }}
       until: ${{ inputs.until }}
       is_screen_off: true
+      permissao: ${{ inputs.permissao }}
+      kill_seconds: ${{ inputs.kill_seconds }}

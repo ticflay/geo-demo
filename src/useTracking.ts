@@ -6,6 +6,7 @@ import { buildReport, buildTimeline } from './report';
 import { getSettings, saveSettings, TrackingSettings } from './settings';
 import {
   clearHistory,
+  getPermissionLabel,
   getPositions,
   onNewPosition,
   Position,
@@ -21,9 +22,11 @@ export function useTracking() {
   const [settings, setSettings] = useState(getSettings);
   const [positions, setPositions] = useState<Position[]>([]);
   const [events, setEvents] = useState<AppEvent[]>([]);
+  const [permissionLabel, setPermissionLabel] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    setPermissionLabel(await getPermissionLabel());
     setPositions(await getPositions());
     setEvents(getAppEvents());
   }, []);
@@ -104,5 +107,5 @@ export function useTracking() {
     console.log('[geo-demo] relatorio', JSON.stringify(report));
   }, [report]);
 
-  return { isTracking, settings, timeline, report, errorMessage, start, stop, clear, changeSettings };
+  return { isTracking, settings, permissionLabel, timeline, report, errorMessage, start, stop, clear, changeSettings };
 }

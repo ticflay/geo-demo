@@ -12,6 +12,8 @@ SAMPLE_SECONDS="${SAMPLE_SECONDS:-600}"
 UNTIL="${UNTIL:-}"
 IS_SCREEN_OFF="${IS_SCREEN_OFF:-false}"
 IS_DEEP_SLEEP="${IS_DEEP_SLEEP:-false}"
+PERMISSION="${PERMISSION:-durante-o-uso}"
+KILL_SECONDS="${KILL_SECONDS:-0}"
 
 mkdir -p "$OUT"
 
@@ -98,6 +100,22 @@ turn_screen_on() {
   sleep 3
 }
 
+kill_app() {
+  local pid
+  pid=$(adb shell pidof $APP_ID | tr -d '\r')
+  adb shell run-as $APP_ID kill -9 "$pid"
+  sleep 2
+  echo "  processo $pid derrubado"
+}
+
+screenshot_notifications() {
+  adb shell cmd statusbar expand-notifications
+  sleep 4
+  screenshot "$1"
+  adb shell cmd statusbar collapse
+  sleep 2
+}
+
 find_center() {
   adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE "<node[^>]*$1[^>]*>" | head -1 \
     | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | paste -sd' ' - \
@@ -171,14 +189,15 @@ adb install -r "$APK"
 for permission in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do
   adb shell pm grant $APP_ID "android.permission.$permission"
 done
-adb shell dumpsys package $APP_ID | grep -E "ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION: granted" | sort -u
+[ "$PERMISSION" = "tempo-todo" ] && adb shell pm grant $APP_ID android.permission.ACCESS_BACKGROUND_LOCATION
+adb shell dumpsys package $APP_ID | grep -E "ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION: granted" | sort -u | tee "$OUT/permissoes.txt"
 
 simulate_route &
 ROUTE_PID=$!
 trap 'kill $ROUTE_PID 2>/dev/null' EXIT
 
 adb logcat -c
-adb logcat -v time ActivityManager:I ReactNativeJS:I Watchdog:W lowmemorykiller:I '*:F' > "$OUT/eventos.txt" &
+adb logcat -v time ActivityManager:I ReactNativeJS:I Watchdog:W lowmemorykiller:I AndroidRuntime:E '*:F' > "$OUT/eventos.txt" &
 EVENTS_PID=$!
 trap 'kill $ROUTE_PID $EVENTS_PID 2>/dev/null' EXIT
 record video-1-aberto-e-minimizado
@@ -192,6 +211,10 @@ for attempt in $(seq 1 20); do
 done
 echo "botao: $BUTTON"
 [ -z "$BUTTON" ] && { screenshot erro; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
+if [ "$PERMISSION" = "tempo-todo" ]; then
+  adb shell input tap $(find_center toggle-always-permission)
+  sleep 2
+fi
 adb shell input tap $BUTTON
 
 mark aberto
@@ -236,12 +259,16 @@ wait_sampling "$(cap_to_deadline "$CLOSED_SECONDS")"
 [ "$IS_SCREEN_OFF" = "true" ] && turn_screen_on
 show_state
 
+if [ "$KILL_SECONDS" -gt 0 ]; then
+  screenshot_notifications 5a-antes-de-derrubar
+  mark derrubado
+  kill_app
+  wait_sampling "$KILL_SECONDS"
+  show_state
+fi
+
 record video-3-fechado-e-reaberto
-adb shell cmd statusbar expand-notifications
-sleep 4
-screenshot 5-fechado-com-notificacao
-adb shell cmd statusbar collapse
-sleep 2
+screenshot_notifications 5-fechado-com-notificacao
 
 mark reaberto
 adb shell am start -W -n $APP_ID/.MainActivity

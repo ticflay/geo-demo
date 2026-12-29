@@ -33,7 +33,7 @@ O simulador comprova o app minimizado. O app fechado pelo usuário precisa de um
 
 ## Testes longos
 
-**Teste longo Android** e **Teste longo iOS** repetem o teste em rodadas de até 5 horas, uma depois da outra, até o horário limite informado. No Android, da segunda rodada em diante a tela fica apagada e o aparelho fora do carregador. O resultado de cada rodada sai em `longo-<versão>-rodada-<número>`.
+**Teste longo Android** e **Teste longo iOS** repetem o teste em rodadas de até 5 horas, uma depois da outra, até o horário limite informado. No Android, a tela fica apagada e o aparelho fora do carregador. O resultado de cada rodada sai em `longo-<versão>-rodada-<número>`.
 
 ```sh
 gh workflow run android-longo.yml -f api_level=35 -f until=$(date -d 'tomorrow 09:00' +%s)

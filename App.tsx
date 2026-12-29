@@ -1,4 +1,4 @@
-import { FlatList, Pressable, StatusBar, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, StatusBar, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppEventType } from './src/appEvents';
@@ -66,7 +66,8 @@ function TimelineRow({ item }: { item: TimelineItem }) {
 }
 
 function TrackingScreen() {
-  const { isTracking, settings, timeline, report, errorMessage, start, stop, clear, changeSettings } = useTracking();
+  const { isTracking, settings, permissionLabel, timeline, report, errorMessage, start, stop, clear, changeSettings } =
+    useTracking();
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -79,6 +80,7 @@ function TrackingScreen() {
           <View style={styles.header}>
             <Text style={styles.title}>Teste de rastreio</Text>
             <Text style={styles.muted}>{isTracking ? 'Rastreio ativo' : 'Rastreio parado'}</Text>
+            <Text style={styles.muted}>Permissão de localização: {permissionLabel}</Text>
 
             <Pressable
               testID="toggle-tracking"
@@ -107,6 +109,18 @@ function TrackingScreen() {
                 onValueChange={(isStopDetectionEnabled) => changeSettings({ ...settings, isStopDetectionEnabled })}
               />
             </View>
+
+            {Platform.OS === 'android' && (
+              <View style={styles.setting}>
+                <Text style={styles.settingLabel}>Pedir permissão o tempo todo</Text>
+                <Switch
+                  testID="toggle-always-permission"
+                  value={settings.isAlwaysPermission}
+                  disabled={isTracking}
+                  onValueChange={(isAlwaysPermission) => changeSettings({ ...settings, isAlwaysPermission })}
+                />
+              </View>
+            )}
 
             <View style={styles.summary}>
               <Text style={styles.summaryTitle}>{report.total} posições</Text>

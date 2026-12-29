@@ -17,7 +17,7 @@ export interface Position {
   accuracy: number;
 }
 
-function buildConfig({ isShortInterval, isStopDetectionEnabled }: TrackingSettings): Config {
+function buildConfig({ isShortInterval, isStopDetectionEnabled, isAlwaysPermission }: TrackingSettings): Config {
   const isAndroid = Platform.OS === 'android';
   const interval = isShortInterval ? SHORT_INTERVAL_MS : LONG_INTERVAL_MS;
   const distance = isShortInterval ? SHORT_DISTANCE_METERS : LONG_DISTANCE_METERS;
@@ -36,7 +36,7 @@ function buildConfig({ isShortInterval, isStopDetectionEnabled }: TrackingSettin
       ...platformGeolocation,
       desiredAccuracy: BackgroundGeolocation.DesiredAccuracy.High,
       disableElasticity: true,
-      locationAuthorizationRequest: isAndroid ? 'WhenInUse' : 'Always',
+      locationAuthorizationRequest: isAlwaysPermission ? 'Always' : 'WhenInUse',
     },
     activity: {
       disableStopDetection: !isStopDetectionEnabled,
@@ -81,6 +81,13 @@ export async function startTracking(settings: TrackingSettings) {
   await BackgroundGeolocation.setConfig(buildConfig(settings));
   await BackgroundGeolocation.start();
   await BackgroundGeolocation.changePace(true);
+}
+
+export async function getPermissionLabel() {
+  const { status } = await BackgroundGeolocation.getProviderState();
+  if (status === BackgroundGeolocation.AuthorizationStatus.Always) return 'O tempo todo';
+  if (status === BackgroundGeolocation.AuthorizationStatus.WhenInUse) return 'Durante o uso';
+  return 'Sem permissão';
 }
 
 export async function stopTracking() {

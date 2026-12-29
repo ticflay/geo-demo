@@ -21,6 +21,12 @@ on:
       is_screen_off:
         type: boolean
         required: true
+      permissao:
+        type: string
+        required: true
+      kill_seconds:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -51,6 +57,8 @@ jobs:
           SAMPLE_SECONDS: ${{ inputs.sample_seconds }}
           UNTIL: ${{ inputs.until }}
           IS_SCREEN_OFF: ${{ inputs.is_screen_off }}
+          PERMISSION: ${{ inputs.permissao }}
+          KILL_SECONDS: ${{ inputs.kill_seconds }}
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis
