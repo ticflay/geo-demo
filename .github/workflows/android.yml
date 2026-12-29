@@ -12,6 +12,10 @@ on:
       api_levels:
         description: Versoes da API do Android
         default: '[33, 34, 35]'
+      is_deep_sleep:
+        description: Fechado com a tela apagada e o Android em economia profunda
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,6 +65,9 @@ jobs:
         env:
           BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
           CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+          SAMPLE_SECONDS: 120
+          IS_SCREEN_OFF: ${{ inputs.is_deep_sleep }}
+          IS_DEEP_SLEEP: ${{ inputs.is_deep_sleep }}
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis

@@ -11,6 +11,7 @@ WARMUP_SECONDS="${WARMUP_SECONDS:-150}"
 SAMPLE_SECONDS="${SAMPLE_SECONDS:-600}"
 UNTIL="${UNTIL:-}"
 IS_SCREEN_OFF="${IS_SCREEN_OFF:-false}"
+IS_DEEP_SLEEP="${IS_DEEP_SLEEP:-false}"
 
 mkdir -p "$OUT"
 
@@ -84,9 +85,12 @@ turn_screen_off() {
   adb shell dumpsys battery unplug
   adb shell dumpsys battery set level 80
   adb shell input keyevent KEYCODE_SLEEP
+  sleep 3
+  [ "$IS_DEEP_SLEEP" = "true" ] && adb shell dumpsys deviceidle force-idle deep
 }
 
 turn_screen_on() {
+  [ "$IS_DEEP_SLEEP" = "true" ] && adb shell dumpsys deviceidle unforce
   adb shell dumpsys battery reset
   adb shell svc power stayon true
   adb shell input keyevent KEYCODE_WAKEUP
