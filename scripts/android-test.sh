@@ -103,9 +103,13 @@ turn_screen_on() {
 kill_app() {
   local pid
   pid=$(adb shell pidof $APP_ID | tr -d '\r')
-  adb shell run-as $APP_ID kill -9 "$pid"
+  adb shell su 0 kill -9 "$pid"
   sleep 2
-  echo "  processo $pid derrubado"
+  if adb shell ps -p "$pid" | grep -q "$APP_ID"; then
+    echo "  processo $pid continua vivo, etapa invalida" | tee "$OUT/derrubada.txt"
+  else
+    echo "  processo $pid derrubado" | tee "$OUT/derrubada.txt"
+  fi
 }
 
 screenshot_notifications() {
