@@ -101,7 +101,10 @@ simulate_route &
 ROUTE_PID=$!
 python3 "$(dirname "$0")/servidor.py" "$OUT/servidor.jsonl" &
 SERVER_PID=$!
-trap 'kill $ROUTE_PID $SERVER_PID 2>/dev/null' EXIT
+xcrun simctl spawn "$DEVICE" log stream --style compact --level info \
+  --predicate 'process == "GeoDemo" OR eventMessage CONTAINS "com.geodemo"' > "$OUT/eventos.txt" 2>&1 &
+LOG_PID=$!
+trap 'kill $ROUTE_PID $SERVER_PID $LOG_PID 2>/dev/null' EXIT
 
 record video-1-aberto-e-minimizado
 mark aberto
@@ -143,4 +146,5 @@ mark fim
 stop_recording
 
 copy_data
+cp "$HOME"/Library/Logs/DiagnosticReports/GeoDemo* "$OUT/" 2>/dev/null
 xcrun simctl shutdown "$DEVICE"

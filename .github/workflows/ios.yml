@@ -10,6 +10,9 @@ on:
       closed_seconds:
         description: Segundos com o app encerrado
         default: '180'
+      versoes:
+        description: Maquinas e versoes do iOS
+        default: '[{"os":"macos-26","ios":26}]'
       solucao:
         description: Forma de capturar a localizacao
         type: choice
@@ -27,11 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            ios: 18
-          - os: macos-26
-            ios: 26
+        include: ${{ fromJSON(inputs.versoes) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -66,6 +65,7 @@ jobs:
           IOS_MAJOR: ${{ matrix.ios }}
           BACKGROUND_SECONDS: ${{ inputs.background_seconds }}
           CLOSED_SECONDS: ${{ inputs.closed_seconds }}
+          SAMPLE_SECONDS: 30
         run: bash scripts/ios-test.sh build/ios/Build/Products/Debug-iphonesimulator/GeoDemo.app resultado
 
       - name: Resumo
