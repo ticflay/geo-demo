@@ -14,6 +14,7 @@ IS_SCREEN_OFF="${IS_SCREEN_OFF:-false}"
 IS_DEEP_SLEEP="${IS_DEEP_SLEEP:-false}"
 PERMISSION="${PERMISSION:-durante-o-uso}"
 KILL_SECONDS="${KILL_SECONDS:-0}"
+IS_LONG_INTERVAL="${IS_LONG_INTERVAL:-false}"
 
 mkdir -p "$OUT"
 
@@ -46,10 +47,11 @@ count_open_screens() {
 show_state() {
   echo "  processo: $(adb shell pidof $APP_ID || echo nenhum)"
   echo "  servicos em primeiro plano: $(adb shell dumpsys activity services $APP_ID | grep -c 'isForeground=true')"
+  adb shell dumpsys activity services $APP_ID | grep -oE "ServiceRecord\{[^}]*\}" | sort -u | tee -a "$OUT/servicos.txt"
 }
 
 save_databases() {
-  adb exec-out run-as $APP_ID tar c databases > "$OUT/databases.parcial" 2>/dev/null
+  adb exec-out "run-as $APP_ID sh -c 'tar c \$(ls -d databases files/mmkv 2>/dev/null)'" > "$OUT/databases.parcial" 2>/dev/null
   tar tf "$OUT/databases.parcial" > /dev/null 2>&1 && mv "$OUT/databases.parcial" "$OUT/databases.tar"
   rm -f "$OUT/databases.parcial"
 }
@@ -198,12 +200,14 @@ adb shell dumpsys package $APP_ID | grep -E "ACCESS_(FINE|COARSE|BACKGROUND)_LOC
 
 simulate_route &
 ROUTE_PID=$!
-trap 'kill $ROUTE_PID 2>/dev/null' EXIT
+python3 "$(dirname "$0")/servidor.py" "$OUT/servidor.jsonl" &
+SERVER_PID=$!
+trap 'kill $ROUTE_PID $SERVER_PID 2>/dev/null' EXIT
 
 adb logcat -c
 adb logcat -v time ActivityManager:I ReactNativeJS:I Watchdog:W lowmemorykiller:I AndroidRuntime:E '*:F' > "$OUT/eventos.txt" &
 EVENTS_PID=$!
-trap 'kill $ROUTE_PID $EVENTS_PID 2>/dev/null' EXIT
+trap 'kill $ROUTE_PID $SERVER_PID $EVENTS_PID 2>/dev/null' EXIT
 record video-1-aberto-e-minimizado
 adb shell am start -W -n $APP_ID/.MainActivity
 BUTTON=""
@@ -217,6 +221,10 @@ echo "botao: $BUTTON"
 [ -z "$BUTTON" ] && { screenshot erro; adb logcat -d > "$OUT/logcat.txt"; exit 1; }
 if [ "$PERMISSION" = "tempo-todo" ]; then
   adb shell input tap $(find_center toggle-always-permission)
+  sleep 2
+fi
+if [ "$IS_LONG_INTERVAL" = "true" ]; then
+  adb shell input tap $(find_center toggle-short-interval)
   sleep 2
 fi
 adb shell input tap $BUTTON
@@ -286,7 +294,7 @@ stop_recording
 
 adb logcat -d > "$OUT/logcat.txt"
 save_databases
-tar xf "$OUT/databases.tar" -C "$OUT" && ls -la "$OUT/databases"
+tar xf "$OUT/databases.tar" -C "$OUT" && tar tf "$OUT/databases.tar"
 grep -oE "\[geo-demo\] .*" "$OUT/logcat.txt" | tail -2
 if grep -q "WATCHDOG KILLING SYSTEM PROCESS" "$OUT/logcat.txt" "$OUT/eventos.txt"; then
   echo "O sistema do emulador reiniciou durante o teste, rodada invalida"

@@ -99,7 +99,9 @@ xcrun simctl privacy "$DEVICE" grant motion "$APP_ID"
 
 simulate_route &
 ROUTE_PID=$!
-trap 'kill $ROUTE_PID 2>/dev/null' EXIT
+python3 "$(dirname "$0")/servidor.py" "$OUT/servidor.jsonl" &
+SERVER_PID=$!
+trap 'kill $ROUTE_PID $SERVER_PID 2>/dev/null' EXIT
 
 record video-1-aberto-e-minimizado
 mark aberto

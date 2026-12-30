@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -43,14 +44,27 @@ for path in out.rglob("*"):
                 except (TypeError, ValueError):
                     continue
 
+for path in out.rglob("mmkv/geo-demo"):
+    stored = re.findall(rb'\{"coords":\{[^{}]*\},"timestamp":(\d+)\}', path.read_bytes())
+    times.update(to_epoch(int(timestamp)) for timestamp in stored)
+
+server_log = out / "servidor.jsonl"
+received = set()
+if server_log.exists():
+    for line in server_log.read_text().splitlines():
+        received.update(to_epoch(timestamp) for timestamp in json.loads(line)["times"])
+
 times = sorted(times)
 print(f"\n{len(times)} posicoes salvas")
+if received:
+    print(f"{len(received)} posicoes recebidas no servidor")
 for index, (start, name) in enumerate(steps[:-1]):
     end = steps[index + 1][0]
     inside = [t for t in times if start <= t < end]
     marks = [start, *inside, end]
     gap = max(b - a for a, b in zip(marks, marks[1:]))
-    print(f"{name:26} {end - start:4d} s | {len(inside):4d} posicoes | maior intervalo {gap:.0f} s")
+    sent = f" | {sum(start <= t < end for t in received)} no servidor" if received else ""
+    print(f"{name:26} {end - start:4d} s | {len(inside):4d} posicoes | maior intervalo {gap:.0f} s{sent}")
     if end - start < 3600:
         continue
     for hour_start in range(start, end, 3600):

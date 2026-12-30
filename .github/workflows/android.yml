@@ -1,5 +1,5 @@
 name: Teste Android
-run-name: Teste Android, permissao ${{ inputs.permissao }}
+run-name: Teste Android, ${{ inputs.solucao }}, permissao ${{ inputs.permissao }}
 
 on:
   workflow_dispatch:
@@ -25,9 +25,17 @@ on:
       kill_seconds:
         description: Segundos de espera depois de derrubar o processo com o app fechado, 0 para nao derrubar
         default: '0'
+      solucao:
+        description: Forma de capturar a localizacao
+        type: choice
+        options: [transistorsoft, timer]
+        default: transistorsoft
 
 permissions:
   contents: read
+
+env:
+  SOLUCAO: ${{ inputs.solucao }}
 
 jobs:
   build:

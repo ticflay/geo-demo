@@ -1,4 +1,5 @@
 name: Teste iOS
+run-name: Teste iOS, ${{ inputs.solucao }}
 
 on:
   workflow_dispatch:
@@ -9,9 +10,17 @@ on:
       closed_seconds:
         description: Segundos com o app encerrado
         default: '180'
+      solucao:
+        description: Forma de capturar a localizacao
+        type: choice
+        options: [transistorsoft, timer]
+        default: transistorsoft
 
 permissions:
   contents: read
+
+env:
+  SOLUCAO: ${{ inputs.solucao }}
 
 jobs:
   ios:

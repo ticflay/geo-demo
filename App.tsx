@@ -3,6 +3,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppEventType } from './src/appEvents';
 import { AppStatus, TimelineItem } from './src/report';
+import { solution } from './src/tracking';
 import { useTracking } from './src/useTracking';
 
 const STATUS_LABEL: Record<AppStatus, string> = {
@@ -80,6 +81,7 @@ function TrackingScreen() {
           <View style={styles.header}>
             <Text style={styles.title}>Teste de rastreio</Text>
             <Text style={styles.muted}>{isTracking ? 'Rastreio ativo' : 'Rastreio parado'}</Text>
+            <Text style={styles.muted}>Solução: {solution.name}</Text>
             <Text style={styles.muted}>Permissão de localização: {permissionLabel}</Text>
 
             <Pressable
@@ -96,21 +98,24 @@ function TrackingScreen() {
             <View style={styles.setting}>
               <Text style={styles.settingLabel}>Captura rápida, para testar</Text>
               <Switch
+                testID="toggle-short-interval"
                 value={settings.isShortInterval}
                 disabled={isTracking}
                 onValueChange={(isShortInterval) => changeSettings({ ...settings, isShortInterval })}
               />
             </View>
-            <View style={styles.setting}>
-              <Text style={styles.settingLabel}>Desligar o GPS quando parado</Text>
-              <Switch
-                value={settings.isStopDetectionEnabled}
-                disabled={isTracking}
-                onValueChange={(isStopDetectionEnabled) => changeSettings({ ...settings, isStopDetectionEnabled })}
-              />
-            </View>
+            {solution.isLibrarySettingsVisible && (
+              <View style={styles.setting}>
+                <Text style={styles.settingLabel}>Desligar o GPS quando parado</Text>
+                <Switch
+                  value={settings.isStopDetectionEnabled}
+                  disabled={isTracking}
+                  onValueChange={(isStopDetectionEnabled) => changeSettings({ ...settings, isStopDetectionEnabled })}
+                />
+              </View>
+            )}
 
-            {Platform.OS === 'android' && (
+            {solution.isLibrarySettingsVisible && Platform.OS === 'android' && (
               <View style={styles.setting}>
                 <Text style={styles.settingLabel}>Pedir permissão o tempo todo</Text>
                 <Switch

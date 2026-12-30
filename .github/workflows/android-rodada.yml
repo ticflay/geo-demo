@@ -27,6 +27,9 @@ on:
       kill_seconds:
         type: string
         required: true
+      is_long_interval:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -59,6 +62,7 @@ jobs:
           IS_SCREEN_OFF: ${{ inputs.is_screen_off }}
           PERMISSION: ${{ inputs.permissao }}
           KILL_SECONDS: ${{ inputs.kill_seconds }}
+          IS_LONG_INTERVAL: ${{ inputs.is_long_interval }}
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis

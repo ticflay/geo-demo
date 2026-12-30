@@ -1,5 +1,5 @@
 name: Teste longo Android
-run-name: Teste longo Android API ${{ inputs.api_level }}
+run-name: Teste longo Android API ${{ inputs.api_level }}, ${{ inputs.solucao }}
 
 on:
   workflow_dispatch:
@@ -24,9 +24,21 @@ on:
       kill_seconds:
         description: Segundos de espera depois de derrubar o processo, 0 para nao derrubar
         default: '0'
+      solucao:
+        description: Forma de capturar a localizacao
+        type: choice
+        options: [transistorsoft, timer]
+        default: transistorsoft
+      is_long_interval:
+        description: Capturar a cada 150 segundos em vez de 10
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+env:
+  SOLUCAO: ${{ inputs.solucao }}
 
 jobs:
   build:
@@ -63,6 +75,7 @@ jobs:
       is_screen_off: true
       permissao: ${{ inputs.permissao }}
       kill_seconds: ${{ inputs.kill_seconds }}
+      is_long_interval: ${{ inputs.is_long_interval }}
 
   rodada-2:
     needs: [build, rodada-1]
@@ -77,6 +90,7 @@ jobs:
       is_screen_off: true
       permissao: ${{ inputs.permissao }}
       kill_seconds: ${{ inputs.kill_seconds }}
+      is_long_interval: ${{ inputs.is_long_interval }}
 
   rodada-3:
     needs: [build, rodada-2]
@@ -91,6 +105,7 @@ jobs:
       is_screen_off: true
       permissao: ${{ inputs.permissao }}
       kill_seconds: ${{ inputs.kill_seconds }}
+      is_long_interval: ${{ inputs.is_long_interval }}
 
   rodada-4:
     needs: [build, rodada-3]
@@ -105,6 +120,7 @@ jobs:
       is_screen_off: true
       permissao: ${{ inputs.permissao }}
       kill_seconds: ${{ inputs.kill_seconds }}
+      is_long_interval: ${{ inputs.is_long_interval }}
 
   rodada-5:
     needs: [build, rodada-4]
@@ -119,3 +135,4 @@ jobs:
       is_screen_off: true
       permissao: ${{ inputs.permissao }}
       kill_seconds: ${{ inputs.kill_seconds }}
+      is_long_interval: ${{ inputs.is_long_interval }}

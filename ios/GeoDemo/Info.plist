@@ -36,6 +36,8 @@
 	</dict>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>A demo registra a localização também com o app minimizado ou fechado.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>A demo registra a localização também com o app minimizado ou fechado.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>A demo registra a localização durante o teste.</string>
 	<key>NSMotionUsageDescription</key>

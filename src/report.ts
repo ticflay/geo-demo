@@ -1,5 +1,5 @@
 import { AppEvent, AppEventType } from './appEvents';
-import { Position } from './tracking';
+import { Position } from './solutions/solution';
 
 export type AppStatus = 'open' | 'background' | 'closed' | 'relaunched';
 

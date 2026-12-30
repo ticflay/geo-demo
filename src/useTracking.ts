@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, Settings } from 'react-native';
 
-import { AppEvent, getAppEvents, saveAppEvent } from './appEvents';
+import { AppEvent, clearAppEvents, getAppEvents, saveAppEvent } from './appEvents';
 import { buildReport, buildTimeline } from './report';
 import { getSettings, saveSettings, TrackingSettings } from './settings';
-import {
-  clearHistory,
-  getPermissionLabel,
-  getPositions,
-  onNewPosition,
-  Position,
-  prepareTracking,
-  startTracking,
-  stopTracking,
-} from './tracking';
+import { Position } from './solutions/solution';
+import { solution } from './tracking';
 
 const isAutoStart = Platform.OS === 'ios' && Boolean(Settings.get('autostart'));
 
@@ -26,8 +18,8 @@ export function useTracking() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    setPermissionLabel(await getPermissionLabel());
-    setPositions(await getPositions());
+    setPermissionLabel(await solution.getPermissionLabel());
+    setPositions(await solution.getPositions());
     setEvents(getAppEvents());
   }, []);
 
@@ -47,7 +39,7 @@ export function useTracking() {
   const start = useCallback(
     () =>
       run(async () => {
-        await startTracking(settings);
+        await solution.start(settings);
         setIsTracking(true);
       }),
     [run, settings],
@@ -56,13 +48,20 @@ export function useTracking() {
   const stop = useCallback(
     () =>
       run(async () => {
-        await stopTracking();
+        await solution.stop();
         setIsTracking(false);
       }),
     [run],
   );
 
-  const clear = useCallback(() => run(clearHistory), [run]);
+  const clear = useCallback(
+    () =>
+      run(async () => {
+        await solution.clearPositions();
+        clearAppEvents();
+      }),
+    [run],
+  );
 
   const changeSettings = useCallback((next: TrackingSettings) => {
     saveSettings(next);
@@ -70,17 +69,17 @@ export function useTracking() {
   }, []);
 
   useEffect(() => {
-    const removeListener = onNewPosition(reload);
+    const removeListener = solution.onNewPosition(reload);
 
     run(async () => {
       const initialSettings = getSettings();
       const isRelaunchedInBackground = Platform.OS === 'ios' && AppState.currentState === 'background';
       saveAppEvent(isRelaunchedInBackground ? 'relaunched' : 'opened');
-      const isAlreadyTracking = await prepareTracking(initialSettings);
+      const isAlreadyTracking = await solution.prepare(initialSettings);
       setIsTracking(isAlreadyTracking);
 
       if (isAutoStart && !isAlreadyTracking) {
-        await startTracking(initialSettings);
+        await solution.start(initialSettings);
         setIsTracking(true);
       }
     });
@@ -97,6 +96,7 @@ export function useTracking() {
       saveAppEvent('closed');
       subscription.remove();
       removeListener();
+      solution.release();
     };
   }, [reload, run]);
 

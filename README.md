@@ -5,7 +5,12 @@ App de teste para conferir se a captura de localização continua com o app aber
 - React Native 0.87.1
 - [react-native-background-geolocation](https://github.com/transistorsoft/react-native-background-geolocation) 5.10.0, em debug, sem licença
 
-As posições ficam salvas só no aparelho. A tela mostra em que estado o app estava em cada posição e o maior intervalo sem captura.
+O app pode ser gerado com uma de duas formas de capturar a localização:
+
+- **transistorsoft**, a padrão: usa a biblioteca acima.
+- **timer**: um serviço em primeiro plano mantém o app vivo, e um timer em JavaScript captura uma posição por vez e envia de 5 em 5 a um servidor local de teste. Usa `react-native-background-actions` 4.0.1 e `react-native-geolocation-service` 5.3.1. Para gerar, defina `SOLUCAO=timer` antes de compilar. A biblioteca da Transistorsoft fica fora desse app.
+
+As posições ficam salvas no aparelho. A tela mostra em que estado o app estava em cada posição e o maior intervalo sem captura.
 
 ## Android
 
