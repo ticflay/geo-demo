@@ -30,6 +30,13 @@ on:
         type: choice
         options: [transistorsoft, timer]
         default: transistorsoft
+      is_long_interval:
+        description: Capturar a cada 150 segundos em vez de 10
+        type: boolean
+        default: false
+      reopened_seconds:
+        description: Segundos com o app reaberto no fim do teste
+        default: '8'
 
 permissions:
   contents: read
@@ -85,6 +92,8 @@ jobs:
           SAMPLE_SECONDS: 60
           PERMISSION: ${{ inputs.permissao }}
           KILL_SECONDS: ${{ inputs.kill_seconds }}
+          IS_LONG_INTERVAL: ${{ inputs.is_long_interval }}
+          REOPENED_SECONDS: ${{ inputs.reopened_seconds }}
           IS_SCREEN_OFF: ${{ inputs.is_deep_sleep }}
           IS_DEEP_SLEEP: ${{ inputs.is_deep_sleep }}
         with:

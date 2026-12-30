@@ -15,6 +15,7 @@ IS_DEEP_SLEEP="${IS_DEEP_SLEEP:-false}"
 PERMISSION="${PERMISSION:-durante-o-uso}"
 KILL_SECONDS="${KILL_SECONDS:-0}"
 IS_LONG_INTERVAL="${IS_LONG_INTERVAL:-false}"
+REOPENED_SECONDS="${REOPENED_SECONDS:-8}"
 
 mkdir -p "$OUT"
 
@@ -284,7 +285,8 @@ screenshot_notifications 5-fechado-com-notificacao
 
 mark reaberto
 adb shell am start -W -n $APP_ID/.MainActivity
-sleep 8
+sleep "$REOPENED_SECONDS"
+show_state
 screenshot 6-reaberto-resumo
 adb shell input swipe $((WIDTH / 2)) $((HEIGHT * 3 / 4)) $((WIDTH / 2)) $((HEIGHT / 4)) 600
 sleep 3
